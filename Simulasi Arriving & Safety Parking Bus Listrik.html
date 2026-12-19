@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simulasi Arriving &amp; Safety Parking Bus Listrik</title>
+<meta name="claude:search" content="Simulasi interaktif sistem arriving dan safety parking bus listrik di SPKLU. Bus bergerak melewati zona GPS, BLE beacon, dan ultrasonik; layar bus menampilkan zona warna dan bunyi buzzer, layar SPKLU atau TV menampilkan ETA, status bay, dan alert. Ada tombol uji orang di bay, jaringan putus, dan sensor error. Mirip simulator dashboard IoT.">
+<style>
+:root{--bg:#f3f5f9;--cd:#fff;--tx:#14213a;--mu:#5a6780;--ln:#d6dce8;--ac:#2f6fd6;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e1524;--cd:#18223a;--tx:#e8edf8;--mu:#9aa7c2;--ln:#2a3656;--ac:#6aa0ff}}
+:root[data-theme="dark"]{--bg:#0e1524;--cd:#18223a;--tx:#e8edf8;--mu:#9aa7c2;--ln:#2a3656;--ac:#6aa0ff}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:920px;margin:0 auto;padding:12px}
+h1{font-size:18px;margin:0 0 4px}
+.sub{color:var(--mu);font-size:12px;margin:0 0 10px}
+.cd{background:var(--cd);border:1px solid var(--ln);border-radius:12px;padding:10px;margin-bottom:10px}
+.hd{font-size:12px;color:var(--mu);margin-bottom:6px}
+svg{width:100%;height:auto;display:block}
+.z{fill:var(--mu);font-size:10px}
+.rd{fill:var(--ln)}
+.ctl{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:6px}
+.ctl:last-child{margin-bottom:0}
+.mu{color:var(--mu);font-size:12px}
+button{font:inherit;border:1px solid var(--ln);background:var(--cd);color:var(--tx);border-radius:8px;padding:7px 11px;cursor:pointer}
+button.on{background:var(--ac);color:#fff;border-color:var(--ac)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--ac);outline-offset:2px}
+.grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.grid{grid-template-columns:1fr 1fr}}
+.scr{border-radius:10px;padding:12px;color:#fff;min-height:170px;display:flex;flex-direction:column;justify-content:center;text-align:center;gap:4px;transition:background .25s}
+.sm{font-size:12px}
+.big{font-size:38px;font-weight:700;line-height:1.1}
+.hl{font-size:24px;font-weight:700;line-height:1.2}
+.lab{font-size:16px;font-weight:600}
+.chips{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:6px}
+.chip{border:1px solid var(--ln);border-radius:8px;padding:6px 8px;font-size:11px;color:var(--mu)}
+.chip b{display:block;font-size:15px;color:var(--tx);font-weight:600}
+#log{font:11px/1.55 ui-monospace,Menlo,Consolas,monospace;overflow:auto;white-space:pre;color:var(--mu);height:112px}
+#dot{opacity:.25;transition:opacity .3s}
+.bl{animation:bl 1s steps(2) infinite}
+@keyframes bl{50%{opacity:.3}}
+@media (prefers-reduced-motion:reduce){.bl{animation:none}}
+.tvh{display:none}
+body.tv #ctl,body.tv #sc,body.tv #bc,body.tv #sens,body.tv #lgc,body.tv header,body.tv .note,body.tv #spk .hd{display:none}
+body.tv .grid{display:block}
+body.tv #spk{border:0;background:transparent;padding:0}
+body.tv #spk .scr{min-height:88vh}
+body.tv #spk .hl{font-size:6.5vw}
+body.tv #spk .lab{font-size:3vw}
+body.tv #spk .sm{font-size:2vw}
+body.tv .tvh{display:block;text-align:center;margin-top:6px}
+</style>
+</head>
+<body>
+<main>
+<header><h1>Simulasi arriving &amp; safety parking bus listrik</h1>
+<p class="sub">Simulasi di browser. Sensor, jaringan, dan MQTT hanya tiruan; ambang awal mengikuti dokumen rancangan v0.1.</p></header>
+
+<div class="cd" id="sc"><svg viewBox="0 0 360 130" role="img" aria-label="Posisi bus menuju bay SPKLU">
+<rect class="rd" x="0" y="58" width="306" height="28" opacity=".5"/>
+<rect x="0" y="22" width="130" height="108" fill="rgba(47,111,214,.08)"/>
+<rect x="130" y="22" width="100" height="108" fill="rgba(226,112,26,.10)"/>
+<rect x="230" y="22" width="76" height="108" fill="rgba(26,157,98,.10)"/>
+<line x1="0" y1="72" x2="306" y2="72" style="stroke:var(--mu)" stroke-width=".6" stroke-dasharray="6 5"/>
+<text class="z" x="6" y="14">Zona 1 · GPS</text><text class="z" x="134" y="14">Zona 2 · BLE</text><text class="z" x="232" y="14">Zona 3 · parkir</text>
+<circle cx="130" cy="100" r="3" fill="#22b8cf"/><text class="z" x="136" y="116">beacon</text>
+<circle cx="296" cy="100" r="3" fill="#22b8cf"/><text class="z" x="290" y="116" text-anchor="end">beacon</text>
+<rect x="302" y="56" width="4" height="32" fill="#d33b3b"/>
+<polygon id="rdr" points="308,72 236,30 236,114" fill="rgba(47,111,214,.12)"/>
+<text id="pp" x="256" y="104" font-size="14" style="display:none">🚶</text>
+<rect x="308" y="30" width="48" height="84" rx="5" style="fill:var(--cd);stroke:var(--ln)"/>
+<text class="z" x="332" y="80" text-anchor="middle">SPKLU</text>
+<circle id="lamp" cx="332" cy="46" r="6" fill="#9aa3b2"/>
+<g id="bus" transform="translate(14,72)"><rect x="-60" y="-12" width="60" height="24" rx="4" fill="#2f6fd6"/><rect x="-8" y="-9" width="6" height="18" rx="1" fill="#cfe1ff"/><text x="-34" y="3" text-anchor="middle" font-size="9" fill="#fff">BUS01</text><path id="wv" d="M3 -8 q7 8 0 16 M8 -11 q10 11 0 22" fill="none" stroke="#e2701a" stroke-width="1" style="display:none"/></g>
+</svg></div>
+
+<div class="cd" id="ctl">
+<div class="ctl"><button id="go" class="on">▶ Mulai</button><button id="rs">↺ Reset</button><button id="snd">🔇 Suara</button><button id="tv">📺 Mode TV</button></div>
+<div class="ctl"><span class="mu">Uji:</span><button id="pr">🚶 Orang di bay</button><button id="nt">📡 Putus jaringan</button><button id="er">⚠ Sensor error</button></div>
+<div class="ctl"><label class="mu">Kecepatan simulasi <input id="sp" type="range" min="1" max="8" value="3"> <b id="spv" style="color:var(--tx)">3×</b></label></div>
+</div>
+
+<div class="grid">
+<div class="cd" id="bc"><div class="hd">Layar bus (Pi bus, HDMI)</div>
+<div class="scr" id="bs"><div class="sm" id="bst"></div><div class="big" id="bb"></div><div class="lab" id="bl"></div><div class="sm"><span id="dot">●</span> <span id="bz"></span></div><div class="sm" id="bn"></div></div></div>
+<div class="cd" id="spk"><div class="hd">Layar SPKLU / smart TV</div>
+<div class="scr" id="ss"><div class="sm">SPKLU-01 · Bay 1 <span id="lamp2">●</span></div><div class="hl" id="sh"></div><div class="lab" id="sub"></div></div>
+<div class="sm tvh mu">Ketuk layar untuk keluar dari Mode TV</div></div>
+</div>
+
+<div class="cd" id="sens"><div class="chips">
+<div class="chip">Jarak GPS<b id="c1"></b></div><div class="chip">Kecepatan<b id="c2"></b></div><div class="chip">BLE RSSI<b id="c3"></b></div>
+<div class="chip">Ultrasonik<b id="c4"></b></div><div class="chip">Radar SPKLU<b id="c5"></b></div><div class="chip">Waktu simulasi<b id="c6"></b></div>
+</div></div>
+<div class="cd" id="lgc"><div class="hd">Log MQTT (tiruan)</div><div id="log"></div></div>
+<p class="sub note">Penyederhanaan: bus bergerak lurus dan menyetir otomatis. Zona jarak: aman di atas 200 cm, waspada 100–200, hati-hati 50–100, stop 50 atau kurang. Parkir selesai setelah bus berhenti 3 detik.</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),BUS='BUS01';
+let S,person=false,net=true,err=false,sound=false,ac=null,sp=3,last=performance.now(),lastS=0,lastBeep=0,beepInt=0,L=[];
+const rnd=a=>(Math.random()*2-1)*a;
+const fm=d=>d>=100?Math.round(d)+' m':d.toFixed(1)+' m';
+const mmss=s=>{s=Math.max(0,Math.round(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+const X=d=>d>=500?14:d>=30?14+(500-d)/470*116:d>=4?130+(30-d)/26*100:230+(4-Math.max(d,.45))/3.55*70;
+const stOf=()=>S.ph==='hold'?'PARKED':S.ph==='out'?'DEPARTING':(S.ph!=='in'||S.d>500)?'IDLE':S.d>30?'APPROACHING':S.d>4?'ARRIVING':'PARKING';
+const zone=cm=>cm>200?['AMAN','#1a9d62',0]:cm>100?['WASPADA','#c99700',1]:cm>50?['HATI-HATI','#e2701a',.33]:['STOP','#d33b3b',.12];
+const fg=bg=>bg==='#c99700'?'#1b1400':'#fff';
+function lg(m){L.unshift('t+'+String(Math.round(S.t)).padStart(3,'0')+'s '+m);if(L.length>7)L.length=7}
+function sample(){const d=S.d,st=stOf();return{rssi:d<=40?Math.round(-59-20*Math.log10(Math.max(d,1))+rnd(3)):null,us:(d<=4&&!err)?Math.max(0,Math.round(d*100+rnd(1.5))):null,radar:person&&(st==='PARKING'||st==='PARKED')}}
+function snap(){return{st:stOf(),d:S.d,kmh:S.v*3.6,us:S.s?S.s.us:null,eta:S.d/Math.max(S.v,1)}}
+function reset(run){S={t:0,d:560,v:0,ph:run?'in':'idle',hold:0,stop:0,run:!!run,tel:0,lg:0,lastRx:0,prev:'IDLE',off:false,rad:false};S.s=sample();S.rx=snap();L=[];if(run)lg('simulasi mulai')}
+function pub(t,p,fresh){if(net){lg(t+' '+p);if(fresh){S.rx=snap();S.lastRx=S.t}}else lg('✕ '+t+' (tidak terkirim)')}
+function step(dt){
+ S.t+=dt;const stopD=err?1:.45;
+ if(S.ph==='in'){
+  const d=S.d;
+  S.v=d>60?11:d>30?1.4+(d-30)/30*9.6:d>4?1.4:d>stopD+.01?Math.min(1.4,Math.max(.15,(d-stopD)*.7)):0;
+  S.d=Math.max(Math.min(d,stopD),d-S.v*dt);
+  S.stop=(S.v===0&&S.d<=stopD+.01)?S.stop+dt:0;
+  if(!err&&S.stop>=3){S.ph='hold';S.hold=0}
+ }else if(S.ph==='hold'){S.v=0;S.hold+=dt;if(S.hold>=5)S.ph='out'}
+ else if(S.ph==='out'){S.v=3;S.d+=3*dt;if(S.d>35){S.ph='done';S.run=false;S.v=0;lg('simulasi selesai')}}
+ const st=stOf();
+ if(st!==S.prev){S.prev=st;S.s=sample();pub('bus/'+BUS+'/state',st+(st==='APPROACHING'?' eta '+mmss(S.d/Math.max(S.v,1)):''),true)}
+ const rad=S.s.radar;
+ if(rad!==S.rad){S.rad=rad;lg('spklu/SP01/alert '+(rad?'orang terdeteksi':'aman'))}
+ S.tel+=dt;const per=(st==='PARKING'||st==='PARKED')?.2:1;
+ if(S.tel>=per){S.tel=0;if(net){S.rx=snap();S.lastRx=S.t}S.lg+=per;if(S.lg>=1&&st!=='IDLE'){S.lg=0;lg('bus/'+BUS+'/telemetry '+(net?'':'✕ ')+st+' '+fm(S.d)+(S.s.rssi!=null?' rssi '+S.s.rssi:'')+(S.s.us!=null?' us '+S.s.us+'cm':''))}}
+ if(!net&&!S.off&&S.t-S.lastRx>3){S.off=true;lg('LWT bus/'+BUS+'/online offline')}
+ if(net&&S.off){S.off=false;lg('bus/'+BUS+'/online online')}
+}
+function render(){
+ const st=stOf(),s=S.s;let bg='#2f6fd6',big,lab,bi=0;
+ if(st==='IDLE'){bg='#4b5567';big='—';lab='Standby'}
+ else if(st==='APPROACHING'){big=fm(S.d);lab='Menuju SPKLU · '+Math.round(S.v*3.6)+' km/jam'}
+ else if(st==='ARRIVING'){bg='#e2701a';big=fm(S.d);lab='Memasuki bay · batas 5 km/jam'}
+ else if(st==='PARKED'){bg='#1a9d62';big='POSISI OK';lab='Siap charging'}
+ else if(st==='DEPARTING'){bg='#4b5567';big='KELUAR';lab='Area dicek'}
+ else if(err||s.us==null){bg='#4b5567';big='SENSOR ERROR';lab='Jarak tidak valid · tanpa zona hijau'}
+ else{const z=zone(s.us);bg=z[1];big=s.us+' cm';lab=z[0];bi=z[2]}
+ beepInt=bi;
+ const bs=$('bs');bs.style.background=bg;bs.style.color=fg(bg);
+ $('bst').textContent='Status: '+st;$('bb').textContent=big;$('bl').textContent=lab;
+ $('bz').textContent=bi===1?'beep 1 Hz':bi===.33?'beep 3 Hz':bi===.12?'beep kontinu':'senyap';
+ $('bn').textContent=net?(s.radar?'Ada orang/objek di area charging':''):'Jaringan putus · peringatan lokal tetap jalan';
+ const r=S.rx,off=!net&&S.t-S.lastRx>3,rad=s.radar;
+ let sb='#2f6fd6',h,sub='',lc='#9aa3b2',bk=false;
+ if(rad){sb='#d33b3b';h='ADA ORANG/OBJEK DI AREA CHARGING';sub='Radar LD2410 · alarm operator';lc='#ff4d4d';bk=true}
+ else if(off){sb='#4b5567';h='KONEKSI BUS TERPUTUS';sub='Data terakhir: '+r.st}
+ else if(r.st==='IDLE'){sb='#4b5567';h='BAY 1 KOSONG';sub='Menunggu bus'}
+ else if(r.st==='APPROACHING'){sb='#c99700';h='BUS '+BUS+' DATANG';sub='ETA '+mmss(r.eta)+' · '+fm(r.d)+' · '+Math.round(r.kmh)+' km/jam';lc='#f2c200';bk=true}
+ else if(r.st==='ARRIVING'){sb='#e2701a';h='BUS MEMASUKI BAY';sub=fm(r.d)+' dari stopper';lc='#ff8a1f'}
+ else if(r.st==='PARKING'){sb='#e2701a';h='BUS PARKIR';sub=(r.us==null?'—':r.us+' cm')+' ke stopper';lc='#ff8a1f'}
+ else if(r.st==='PARKED'){sb='#1a9d62';h='SIAP CHARGING';sub='Posisi OK';lc='#20c97a'}
+ else{sb='#4b5567';h='BUS KELUAR';sub='Cek area aman'}
+ const ss=$('ss');ss.style.background=sb;ss.style.color=fg(sb);$('sh').textContent=h;$('sub').textContent=sub;
+ const l2=$('lamp2');l2.style.color=lc;l2.className=bk?'bl':'';$('lamp').setAttribute('fill',lc);$('lamp').setAttribute('class',bk?'bl':'');
+ $('bus').setAttribute('transform','translate('+X(S.d).toFixed(1)+',72)');
+ $('wv').style.display=(S.d<=4&&!err&&st!=='IDLE')?'':'none';
+ $('rdr').setAttribute('fill',rad?'rgba(211,59,59,.28)':'rgba(47,111,214,.12)');
+ $('pp').style.display=person?'':'none';
+ $('c1').textContent=fm(S.d);$('c2').textContent=(S.v*3.6).toFixed(0)+' km/jam';
+ $('c3').textContent=s.rssi==null?'—':s.rssi+' dBm';$('c4').textContent=s.us==null?(err?'error':'—'):s.us+' cm';
+ $('c5').textContent=rad?'ada target':'bersih';$('c6').textContent=S.t.toFixed(0)+' s';
+ $('log').textContent=L.join('\n');
+}
+function sync(){
+ $('go').textContent=S.run?'⏸ Jeda':(S.ph==='in'||S.ph==='hold'||S.ph==='out')?'▶ Lanjut':'▶ Mulai';
+ $('pr').classList.toggle('on',person);$('nt').classList.toggle('on',!net);$('er').classList.toggle('on',err);
+ $('snd').textContent=(sound?'🔊':'🔇')+' Suara';$('snd').classList.toggle('on',sound);
+}
+function ping(){const d=$('dot');d.style.opacity=1;setTimeout(()=>{d.style.opacity=.25},90);
+ if(sound&&ac){const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.06;o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.07)}}
+$('go').onclick=()=>{if(S.ph==='idle'||S.ph==='done')reset(true);else S.run=!S.run};
+$('rs').onclick=()=>reset(false);
+$('pr').onclick=()=>{person=!person;S.s=sample()};
+$('nt').onclick=()=>{net=!net};
+$('er').onclick=()=>{err=!err;S.s=sample()};
+$('snd').onclick=()=>{sound=!sound;try{if(sound&&!ac)ac=new(window.AudioContext||window.webkitAudioContext)();if(ac&&ac.state==='suspended')ac.resume()}catch(e){sound=false}};
+$('tv').onclick=()=>document.body.classList.add('tv');
+$('spk').onclick=()=>document.body.classList.remove('tv');
+$('sp').oninput=e=>{sp=+e.target.value;$('spv').textContent=sp+'×'};
+function frame(ts){
+ const dt=Math.min((ts-last)/1000,.1)*sp;last=ts;
+ if(S.run)step(dt);
+ if(ts-lastS>250){S.s=sample();lastS=ts}
+ render();sync();
+ const n=ts/1000;
+ if(beepInt&&n-lastBeep>=beepInt){lastBeep=n;ping()}
+ requestAnimationFrame(frame);
+}
+reset(false);requestAnimationFrame(frame);
+</script>
+</body>
+</html>
